@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>적금 계산기</title>
+<style>
+  :root {
+    --bg: #0f1720;
+    --card: #17212b;
+    --accent: #4fd1c5;
+    --text: #e7edf3;
+    --muted: #8a97a6;
+    --border: #263140;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, 'Malgun Gothic', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 28px;
+    line-height: 1.5;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 16px 0 6px;
+  }
+  .input-wrap {
+    position: relative;
+  }
+  input {
+    width: 100%;
+    background: #0f1720;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 16px;
+    padding: 12px 44px 12px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus {
+    border-color: var(--accent);
+  }
+  .unit {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 13px;
+    pointer-events: none;
+  }
+  button {
+    width: 100%;
+    margin-top: 24px;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #0f1720;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  button:hover { opacity: 0.88; }
+  .result {
+    margin-top: 24px;
+    padding: 20px;
+    background: #0f1720;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: none;
+  }
+  .result.show { display: block; }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 14px;
+  }
+  .row + .row { border-top: 1px solid var(--border); }
+  .row .label { color: var(--muted); }
+  .row .value { font-weight: 600; }
+  .row.total .value { color: var(--accent); font-size: 17px; }
+  .formula {
+    margin-top: 20px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>적금 계산기</h1>
+    <p class="subtitle">매달 초 납입, 월복리 기준 만기 원리금을 계산합니다.</p>
+
+    <label for="deposit">월 납입액</label>
+    <div class="input-wrap">
+      <input type="number" id="deposit" value="300000" min="0">
+      <span class="unit">원</span>
+    </div>
+
+    <label for="rate">연이율</label>
+    <div class="input-wrap">
+      <input type="number" id="rate" value="5" step="0.1" min="0">
+      <span class="unit">%</span>
+    </div>
+
+    <label for="months">기간</label>
+    <div class="input-wrap">
+      <input type="number" id="months" value="36" min="1">
+      <span class="unit">개월</span>
+    </div>
+
+    <button onclick="calculate()">계산하기</button>
+
+    <div class="result" id="result">
+      <div class="row">
+        <span class="label">납입 원금</span>
+        <span class="value" id="principalOut">-</span>
+      </div>
+      <div class="row">
+        <span class="label">이자 총액</span>
+        <span class="value" id="interestOut">-</span>
+      </div>
+      <div class="row total">
+        <span class="label">만기 원리금</span>
+        <span class="value" id="fvOut">-</span>
+      </div>
+    </div>
+
+    <p class="formula">
+      S = a(1+r) × {(1+r)ⁿ − 1} / r&nbsp;&nbsp;(등비수열의 합)<br>
+      a = 월 납입액, r = 연이율/12, n = 개월 수
+    </p>
+  </div>
+
+<script>
+function monthlySavingsFutureValue(deposit, annualRate, months) {
+  if (annualRate === 0) return deposit * months;
+  const r = annualRate / 12;
+  const n = months;
+  return deposit * (1 + r) * (Math.pow(1 + r, n) - 1) / r;
+}
+
+function formatWon(n) {
+  return Math.round(n).toLocaleString('ko-KR') + '원';
+}
+
+function calculate() {
+  const deposit = parseFloat(document.getElementById('deposit').value) || 0;
+  const rate = (parseFloat(document.getElementById('rate').value) || 0) / 100;
+  const months = parseInt(document.getElementById('months').value) || 0;
+
+  const fv = monthlySavingsFutureValue(deposit, rate, months);
+  const principal = deposit * months;
+  const interest = fv - principal;
+
+  document.getElementById('principalOut').textContent = formatWon(principal);
+  document.getElementById('interestOut').textContent = formatWon(interest);
+  document.getElementById('fvOut').textContent = formatWon(fv);
+  document.getElementById('result').classList.add('show');
+}
+
+// 페이지 로드 시 기본값으로 한 번 계산
+calculate();
+</script>
+</body>
+</html>
